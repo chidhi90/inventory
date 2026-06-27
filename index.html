@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16140f">
+<title>Home Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#16140f; --panel:#1f1c15; --panel2:#272318; --line:#3a3426;
+  --text:#e8e2d0; --dim:#9a9176; --accent:#d4a017; --accentSoft:#3a3115;
+  --danger:#c0563a; --ok:#7a9a4e; --mono:'Space Mono',monospace; --body:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;-webkit-text-size-adjust:100%}
+button{cursor:pointer;font-family:var(--body);border:none;background:none;color:inherit}
+input,textarea,select{font-family:var(--body);font-size:16px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px 13px}
+input:focus,textarea:focus,select:focus{outline:1px solid var(--accent)}
+::placeholder{color:var(--dim);opacity:.7}
+input[type=date]{color-scheme:dark}
+.app{max-width:820px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.hidden{display:none!important}
+.fade{animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.label{font-family:var(--mono);font-size:11.5px;letter-spacing:.5px;color:var(--dim);text-transform:uppercase;display:block;margin-bottom:7px}
+.mono{font-family:var(--mono)}
+.chip{flex-shrink:0;padding:6px 11px;border-radius:20px;font-size:12.5px;font-weight:500;border:1px solid var(--line);background:transparent;color:var(--dim);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.chip.on{border-color:var(--accent);background:var(--accentSoft);color:var(--accent)}
+.card{display:flex;gap:12px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;transition:transform .08s}
+.card:active{transform:scale(.985)}
+.thumb{width:58px;height:58px;flex-shrink:0;border-radius:8px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.fab{position:fixed;bottom:84px;right:20px;width:56px;height:56px;border-radius:16px;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(212,160,23,.35);z-index:40}
+.btn{padding:10px 14px;border-radius:9px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:var(--accent);color:var(--bg)}
+.btn-ghost{border:1px solid var(--line);color:var(--text)}
+.btn-danger{border:1px solid var(--danger);color:var(--danger)}
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+.field{margin-bottom:18px}
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);z-index:50;background:var(--panel2);border:1px solid var(--line);padding:11px 18px;border-radius:9px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:90%;text-align:center}
+.navbtn{flex:1;padding:11px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--dim);font-family:var(--mono)}
+.navbtn.on{color:var(--accent)}
+.tabbar{position:sticky;bottom:0;z-index:25;display:flex;background:var(--bg);border-top:1px solid var(--line)}
+.tagpill{display:inline-flex;align-items:center;gap:5px;background:var(--accentSoft);color:var(--accent);padding:5px 9px;border-radius:7px;font-size:13px;font-family:var(--mono)}
+.svgico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.treerow{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:8px;text-align:left;width:100%}
+.empty{text-align:center;padding:56px 20px;color:var(--dim)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:820px;max-height:90vh;overflow:auto;padding:20px 16px 32px;animation:slideup .25s ease}
+@keyframes slideup{from{transform:translateY(100%)}to{transform:none}}
+@media(min-width:600px){.modal-bg{align-items:center}.modal{border-radius:16px}}
+small.hint{color:var(--dim);font-size:12.5px;display:block;margin-top:6px;line-height:1.45}
+.center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;max-width:420px;margin:0 auto}
+.spinner{width:32px;height:32px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.checkbox{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14.5px}
+.checkbox input{width:auto}
+.testline{font-family:var(--mono);font-size:12.5px;padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="center"><div class="spinner"></div></div></div>
+<div id="modal-root"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script type="module">
+let createClient;
+try{
+  ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2'));
+}catch(e1){
+  try{
+    ({ createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
+  }catch(e2){
+    document.getElementById('app').innerHTML='<div class="center"><p style="color:var(--danger);text-align:center">Couldn\'t load the database library. Check your internet connection and reload.</p><button class="btn btn-ghost" style="margin-top:16px" onclick="location.reload()">Reload</button></div>';
+    throw e2;
+  }
+}
+
+/* ====== CONFIG ====== */
+const SUPABASE_URL = "https://vmsoahsiusnvcabdrizz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fYtXX4s6Efr05iqTS9yD9w_XhikSs49";
+const BUCKET = "photos";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ====== ICONS ====== */
+const ICO={
+  search:'<path d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  camera:'<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>',
+  pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+  pkg:'<path d="M21 16V8a2 2 0 00-1-1.7l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.7l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  trash:'<path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>',
+  back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',check:'<path d="M20 6 9 17l-5-5"/>',
+  warn:'<path d="M10.3 3.9 1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L14.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/>',
+  tag:'<path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8 2 2 0 11-2.8 2.8 1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5 2 2 0 01-4 0 1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3 2 2 0 11-2.8-2.8 1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1 2 2 0 010-4 1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8 2 2 0 112.8-2.8 1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5 2 2 0 014 0 1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3 2 2 0 112.8 2.8 1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1 2 2 0 010 4 1.6 1.6 0 00-1.5 1z"/>',
+  download:'<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  upload:'<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  edit:'<path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4z"/>',
+  logout:'<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
+};
+const ico=(n,s)=>`<svg class="svgico" viewBox="0 0 24 24" ${s||''}>${ICO[n]}</svg>`;
+
+/* ====== STATE ====== */
+let STATE={items:[],tab:'items',query:'',activeTag:null,sortExpiry:false,browseRoom:null,browseFurn:null,user:null};
+const signedCache=new Map(); // path -> {url, exp}
+const $=id=>document.getElementById(id);
+const APP=$('app'), MODAL=$('modal-root');
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let toastTimer;
+function toast(m,ms=2600){let t=document.querySelector('.toast');if(t)t.remove();t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),ms);}
+
+function daysUntil(d){if(!d)return null;const x=new Date(d+'T00:00:00'),n=new Date();n.setHours(0,0,0,0);return Math.round((x-n)/864e5);}
+function expStatus(d){const n=daysUntil(d);if(n===null)return null;if(n<0)return{l:'EXPIRED',c:'var(--danger)',n};if(n<=7)return{l:n+'d left',c:'var(--danger)',n};if(n<=30)return{l:n+'d left',c:'var(--accent)',n};return{l:n+'d left',c:'var(--dim)',n};}
+
+/* ====== IMAGE COMPRESS ====== */
+function compress(file,maxDim=900,q=0.7){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=e=>{const img=new Image();img.onload=()=>{
+      let{width:w,height:h}=img;
+      if(w>h&&w>maxDim){h=h*maxDim/w;w=maxDim;}else if(h>maxDim){w=w*maxDim/h;h=maxDim;}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      c.toBlob(b=>res(b),'image/jpeg',q);
+    };img.onerror=rej;img.src=e.target.result;};
+    fr.onerror=rej;fr.readAsDataURL(file);
+  });
+}
+
+/* ====== SUPABASE DATA LAYER ====== */
+function rowToItem(r){return{id:r.id,name:r.name,qty:r.qty??'',room:r.room||'',furniture:r.furniture||'',drawer:r.drawer||'',expiry:r.expiry||'',notes:r.notes||'',tags:r.tags||[],photo_path:r.photo_path||'',created:r.created,updated:r.updated};}
+function itemToRow(it){return{name:it.name,qty:it.qty===''?null:String(it.qty),room:it.room||null,furniture:it.furniture||null,drawer:it.drawer||null,expiry:it.expiry||null,notes:it.notes||null,tags:it.tags||[],photo_path:it.photo_path||null,updated:new Date().toISOString()};}
+
+async function fetchAll(){
+  const{data,error}=await sb.from('items').select('*').order('updated',{ascending:false});
+  if(error)throw error;
+  return data.map(rowToItem);
+}
+async function insertItem(it){
+  const{data,error}=await sb.from('items').insert(itemToRow(it)).select().single();
+  if(error)throw error;return rowToItem(data);
+}
+async function updateItem(id,it){
+  const{data,error}=await sb.from('items').update(itemToRow(it)).eq('id',id).select().single();
+  if(error)throw error;return rowToItem(data);
+}
+async function removeItem(id){const{error}=await sb.from('items').delete().eq('id',id);if(error)throw error;}
+
+async function uploadPhoto(blob){
+  const name=`${(crypto.randomUUID?crypto.randomUUID():Date.now()+''+Math.random())}.jpg`;
+  const{error}=await sb.storage.from(BUCKET).upload(name,blob,{contentType:'image/jpeg',upsert:false});
+  if(error)throw error;return name;
+}
+async function deletePhoto(path){if(!path)return;try{await sb.storage.from(BUCKET).remove([path]);}catch(e){/*ignore*/}}
+async function signedUrl(path){
+  if(!path)return null;
+  const c=signedCache.get(path);
+  if(c&&c.exp>Date.now())return c.url;
+  const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,3600);
+  if(error||!data)return null;
+  signedCache.set(path,{url:data.signedUrl,exp:Date.now()+3500*1000});
+  return data.signedUrl;
+}
+// lazy-fill <img data-path> after render
+async function hydratePhotos(){
+  const imgs=[...document.querySelectorAll('img[data-path]')];
+  await Promise.all(imgs.map(async el=>{
+    const p=el.getAttribute('data-path');el.removeAttribute('data-path');
+    const u=await signedUrl(p);if(u)el.src=u;
+  }));
+}
+
+/* ====== DERIVED ====== */
+const allTags=()=>{const s=new Set();STATE.items.forEach(i=>(i.tags||[]).forEach(t=>s.add(t)));return[...s].sort();};
+const rooms=()=>{const s=new Set();STATE.items.forEach(i=>{if(i.room)s.add(i.room);});return[...s].sort();};
+const furnIn=r=>{const s=new Set();STATE.items.forEach(i=>{if(i.room===r&&i.furniture)s.add(i.furniture);});return[...s].sort();};
+function filteredItems(){
+  const q=STATE.query.trim().toLowerCase();
+  let r=STATE.items.filter(i=>{
+    if(STATE.activeTag&&!(i.tags||[]).includes(STATE.activeTag))return false;
+    if(!q)return true;
+    return[i.name,i.room,i.furniture,i.drawer,i.notes,...(i.tags||[])].join(' ').toLowerCase().includes(q);
+  });
+  if(STATE.sortExpiry)r.sort((a,b)=>{const x=daysUntil(a.expiry),y=daysUntil(b.expiry);if(x===null&&y===null)return 0;if(x===null)return 1;if(y===null)return -1;return x-y;});
+  return r;
+}
+
+/* ====== RENDER ROOT ====== */
+function render(){
+  if(!STATE.user){renderLogin();return;}
+  if(STATE.tab==='items')renderItems();
+  else if(STATE.tab==='browse')renderBrowse();
+  else if(STATE.tab==='tags')renderTags();
+  else if(STATE.tab==='settings')renderSettings();
+  hydratePhotos();
+}
+function tabbar(active){
+  const t=[['items','search','Search'],['browse','home','Browse'],['tags','tag','Tags'],['settings','gear','More']];
+  return `<nav class="tabbar">${t.map(([k,i,l])=>`<button class="navbtn ${active===k?'on':''}" data-tab="${k}">${ico(i)}<span>${l}</span></button>`).join('')}</nav>`;
+}
+
+/* ====== LOGIN ====== */
+function renderLogin(){
+  MODAL.innerHTML='';
+  APP.innerHTML=`<div class="center fade">
+    <h1 class="mono" style="font-size:22px;font-weight:700;margin-bottom:6px"><span style="color:var(--accent)">//</span> INVENTORY</h1>
+    <p style="color:var(--dim);font-size:14px;margin-bottom:28px;text-align:center">Sign in to access the household inventory.</p>
+    <div style="width:100%">
+      <div class="field"><span class="label">Email</span><input id="li_email" type="email" autocomplete="username" placeholder="you@example.com"></div>
+      <div class="field"><span class="label">Password</span><input id="li_pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+      <button class="btn btn-primary" id="li_btn" style="width:100%">Sign in</button>
+      <p id="li_err" style="color:var(--danger);font-size:13px;margin-top:12px;text-align:center"></p>
+    </div>
+  </div>`;
+  $('li_btn').onclick=doLogin;
+  $('li_pass').onkeydown=e=>{if(e.key==='Enter')doLogin();};
+}
+async function doLogin(){
+  const email=$('li_email').value.trim(), password=$('li_pass').value;
+  const err=$('li_err'), btn=$('li_btn');
+  if(!email||!password){err.textContent='Enter email and password.';return;}
+  btn.disabled=true;btn.textContent='Signing in…';err.textContent='';
+  const{data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error){
+    err.textContent=error.message.includes('Invalid')?'Wrong email or password (or user not confirmed).':error.message;
+    btn.disabled=false;btn.textContent='Sign in';return;
+  }
+  STATE.user=data.user;
+  await boot();
+}
+async function doLogout(){await sb.auth.signOut();STATE.user=null;STATE.items=[];signedCache.clear();renderLogin();}
+
+/* ====== ITEM CARD ====== */
+function itemCardHTML(it){
+  const e=expStatus(it.expiry);
+  const loc=[it.room,it.furniture,it.drawer].filter(Boolean).join(' › ');
+  const tags=(it.tags||[]).slice(0,4).map(t=>`<span class="mono" style="font-size:11px;color:var(--dim);background:var(--panel2);padding:2px 7px;border-radius:5px">#${esc(t)}</span>`).join('');
+  const more=(it.tags||[]).length>4?`<span style="font-size:11px;color:var(--dim)">+${it.tags.length-4}</span>`:'';
+  return `<button class="card fade" data-edit="${it.id}">
+    <div class="thumb">${it.photo_path?`<img data-path="${esc(it.photo_path)}" alt="">`:ico('pkg')}</div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+        <span style="font-size:15.5px;font-weight:700;line-height:1.2">${esc(it.name)}</span>
+        ${it.qty!==''&&it.qty!=null?`<span class="mono" style="font-size:13px;color:var(--accent);flex-shrink:0">×${esc(it.qty)}</span>`:''}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:5px;font-size:12.5px;color:var(--dim);align-items:center">
+        ${loc?`<span style="display:inline-flex;align-items:center;gap:3px">${ico('pin')}${esc(loc)}</span>`:''}
+        ${e?`<span style="display:inline-flex;align-items:center;gap:3px;color:${e.c};font-weight:600">${e.n<=7?ico('warn'):''}${e.l}</span>`:''}
+      </div>
+      ${(tags||more)?`<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px">${tags}${more}</div>`:''}
+    </div>
+  </button>`;
+}
+
+/* ====== ITEMS / SEARCH ====== */
+function renderItems(){
+  const tags=allTags(), list=filteredItems();
+  const expSoon=STATE.items.filter(i=>{const d=daysUntil(i.expiry);return d!==null&&d<=7;}).length;
+  APP.innerHTML=`
+  <header style="padding:18px 16px 12px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px">
+      <h1 class="mono" style="font-size:19px;font-weight:700"><span style="color:var(--accent)">//</span> INVENTORY</h1>
+      <span class="mono" style="font-size:12px;color:var(--dim)">${STATE.items.length} items${expSoon?` · ${expSoon} exp`:''}</span>
+    </div>
+    <div style="position:relative">
+      <span style="position:absolute;left:13px;top:12px;color:var(--dim)">${ico('search')}</span>
+      <input id="q" value="${esc(STATE.query)}" placeholder="Do we have...? name, tag, location" style="padding-left:40px;padding-right:38px">
+      ${STATE.query?`<button id="qclear" style="position:absolute;right:8px;top:9px;color:var(--dim);padding:4px">${ico('x')}</button>`:''}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px">
+      <button class="chip ${STATE.sortExpiry?'on':''}" id="sortToggle">${ico('cal')}By expiry</button>
+      ${tags.map(t=>`<button class="chip ${STATE.activeTag===t?'on':''}" data-tagfilter="${esc(t)}">#${esc(t)}</button>`).join('')}
+    </div>
+  </header>
+  <div style="padding:12px 16px 96px;flex:1" id="resultsArea">
+    ${list.length===0?`<div class="empty"><div style="opacity:.5;margin-bottom:12px;display:flex;justify-content:center">${ico('pkg','style="width:40px;height:40px"')}</div><p>${STATE.items.length===0?'Nothing logged yet.':'No matches.'}</p>${STATE.items.length===0?'<p style="font-size:13.5px;margin-top:4px">Tap + to add your first item.</p>':''}</div>`
+      :`<div style="display:grid;gap:10px">${list.map(itemCardHTML).join('')}</div>`}
+  </div>
+  <button class="fab" id="fab">${ico('plus','stroke-width="2.6"')}</button>
+  ${tabbar('items')}`;
+  const q=$('q');
+  q.oninput=()=>{STATE.query=q.value;updateResultsOnly();};
+  if($('qclear'))$('qclear').onclick=()=>{STATE.query='';renderItems();};
+  $('sortToggle').onclick=()=>{STATE.sortExpiry=!STATE.sortExpiry;renderItems();};
+  $('fab').onclick=()=>openForm();
+  bindCommon();
+}
+function updateResultsOnly(){
+  const list=filteredItems();
+  const cont=document.getElementById('resultsArea');
+  if(!cont)return;
+  cont.innerHTML=list.length===0
+    ?`<div class="empty"><p>${STATE.items.length===0?'Nothing logged yet.':'No matches.'}</p></div>`
+    :`<div style="display:grid;gap:10px">${list.map(itemCardHTML).join('')}</div>`;
+  // toggle clear button
+  const hdr=document.querySelector('header');
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(b.getAttribute('data-edit')));
+  hydratePhotos();
+}
+
+/* ====== BROWSE ====== */
+function renderBrowse(){
+  let body,title,back='';
+  if(!STATE.browseRoom){
+    const rs=rooms();title='Rooms';
+    body=rs.length===0?`<div class="empty"><p>No locations yet.</p></div>`
+      :rs.map(r=>{const c=STATE.items.filter(i=>i.room===r).length;return `<button class="treerow" data-room="${esc(r)}"><span style="display:flex;align-items:center;gap:10px">${ico('home')}<b>${esc(r)}</b></span><span class="mono" style="color:var(--dim);font-size:12px;display:flex;align-items:center;gap:8px">${c} ${ico('chevR')}</span></button>`;}).join('');
+  }else if(!STATE.browseFurn){
+    const fs=furnIn(STATE.browseRoom);title=STATE.browseRoom;
+    back=`<button class="btn btn-ghost" id="backRooms" style="margin-bottom:14px">${ico('back')}Rooms</button>`;
+    const unfiled=STATE.items.filter(i=>i.room===STATE.browseRoom&&!i.furniture);
+    body=fs.map(f=>{const c=STATE.items.filter(i=>i.room===STATE.browseRoom&&i.furniture===f).length;return `<button class="treerow" data-furn="${esc(f)}"><b>${esc(f)}</b><span class="mono" style="color:var(--dim);font-size:12px;display:flex;align-items:center;gap:8px">${c} ${ico('chevR')}</span></button>`;}).join('')
+      +(unfiled.length?`<div style="margin-top:14px"><div class="label">No furniture (${unfiled.length})</div><div style="display:grid;gap:10px">${unfiled.map(itemCardHTML).join('')}</div></div>`:'');
+    if(!fs.length&&!unfiled.length)body=`<div class="empty"><p>Empty.</p></div>`;
+  }else{
+    title=STATE.browseRoom+' › '+STATE.browseFurn;
+    back=`<button class="btn btn-ghost" id="backFurn" style="margin-bottom:14px">${ico('back')}${esc(STATE.browseRoom)}</button>`;
+    const inF=STATE.items.filter(i=>i.room===STATE.browseRoom&&i.furniture===STATE.browseFurn);
+    const byD={};inF.forEach(i=>{const d=i.drawer||'—';(byD[d]=byD[d]||[]).push(i);});
+    body=Object.keys(byD).sort().map(d=>`<div style="margin-bottom:16px"><div class="label">${d==='—'?'No drawer':'Drawer: '+esc(d)} (${byD[d].length})</div><div style="display:grid;gap:10px">${byD[d].map(itemCardHTML).join('')}</div></div>`).join('');
+    body+=`<button class="btn btn-ghost" id="expFurn" style="width:100%;margin-top:8px">${ico('download')}Export this location</button>`;
+  }
+  APP.innerHTML=`
+  <header style="padding:18px 16px 14px"><h1 class="mono" style="font-size:18px;font-weight:700"><span style="color:var(--accent)">//</span> ${esc(title).toUpperCase()}</h1></header>
+  <div style="padding:0 16px 96px;flex:1">${back}${body}</div>
+  ${STATE.browseRoom&&!STATE.browseFurn?`<button class="btn btn-ghost" id="expRoom" style="position:fixed;bottom:74px;right:16px;z-index:30;background:var(--panel2)">${ico('download')}Export room</button>`:''}
+  ${tabbar('browse')}`;
+  if($('backRooms'))$('backRooms').onclick=()=>{STATE.browseRoom=null;STATE.browseFurn=null;render();};
+  if($('backFurn'))$('backFurn').onclick=()=>{STATE.browseFurn=null;render();};
+  if($('expRoom'))$('expRoom').onclick=()=>exportData('room');
+  if($('expFurn'))$('expFurn').onclick=()=>exportData('furn');
+  document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{STATE.browseRoom=b.getAttribute('data-room');STATE.browseFurn=null;render();});
+  document.querySelectorAll('[data-furn]').forEach(b=>b.onclick=()=>{STATE.browseFurn=b.getAttribute('data-furn');render();});
+  bindCommon();
+}
+
+/* ====== TAGS ====== */
+function renderTags(){
+  const tags=allTags();const counts={};STATE.items.forEach(i=>(i.tags||[]).forEach(t=>counts[t]=(counts[t]||0)+1));
+  APP.innerHTML=`
+  <header style="padding:18px 16px 14px"><h1 class="mono" style="font-size:18px;font-weight:700"><span style="color:var(--accent)">//</span> TAGS</h1></header>
+  <div style="padding:0 16px 96px;flex:1">
+    <small class="hint" style="margin-bottom:16px">Rename merges into existing tags. Delete removes the tag from all items (items stay).</small>
+    ${tags.length===0?`<div class="empty"><p>No tags yet.</p></div>`:tags.map(t=>`
+      <div class="treerow"><span class="tagpill">#${esc(t)}</span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="mono" style="color:var(--dim);font-size:12px">${counts[t]}</span>
+      <button class="btn btn-ghost" style="padding:7px 10px" data-rename="${esc(t)}">${ico('edit')}</button>
+      <button class="btn btn-danger" style="padding:7px 10px" data-deltag="${esc(t)}">${ico('trash')}</button></span></div>`).join('')}
+  </div>${tabbar('tags')}`;
+  document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>renameTag(b.getAttribute('data-rename')));
+  document.querySelectorAll('[data-deltag]').forEach(b=>b.onclick=()=>deleteTag(b.getAttribute('data-deltag')));
+  bindCommon();
+}
+
+/* ====== SETTINGS ====== */
+function renderSettings(){
+  const photos=STATE.items.filter(i=>i.photo_path).length;
+  APP.innerHTML=`
+  <header style="padding:18px 16px 14px"><h1 class="mono" style="font-size:18px;font-weight:700"><span style="color:var(--accent)">//</span> MORE</h1></header>
+  <div style="padding:0 16px 96px;flex:1">
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px">
+      <div class="mono" style="color:var(--dim);font-size:12px;margin-bottom:6px">SIGNED IN AS</div>
+      <div style="font-size:14.5px;margin-bottom:10px">${esc(STATE.user?.email||'—')}</div>
+      <div class="mono" style="color:var(--dim);font-size:12px;margin-bottom:6px">CLOUD CONTENTS</div>
+      <div style="font-size:14.5px"><b>${STATE.items.length}</b> items · <b>${photos}</b> photos · <b>${rooms().length}</b> rooms · <b>${allTags().length}</b> tags</div>
+    </div>
+    <div class="field">
+      <label class="checkbox" style="margin-bottom:10px"><input type="checkbox" id="expPhotos"> Include photos in export</label>
+      <button class="btn btn-primary" style="width:100%" id="expAll">${ico('download')}Export everything (.json)</button>
+      <small class="hint" id="expHint">Item data only. Photos are NOT included unless you tick the box above.</small>
+    </div>
+    <div class="field">
+      <button class="btn btn-ghost" style="width:100%" id="impBtn">${ico('upload')}Import from file</button>
+      <small class="hint">Merges into the cloud. Existing items (same ID) update; new ones are added. Embedded photos re-upload.</small>
+    </div>
+    <div class="field">
+      <button class="btn btn-ghost" style="width:100%" id="csvBtn">${ico('download')}Export as CSV</button>
+      <small class="hint">Spreadsheet-readable. No photos, not re-importable.</small>
+    </div>
+    <div class="field">
+      <button class="btn btn-ghost" style="width:100%" id="selftest">Run self-test</button>
+      <small class="hint">Checks the full cloud cycle (auth, write, read, photo, delete) on this device.</small>
+    </div>
+    <div class="field" style="margin-top:24px">
+      <button class="btn btn-danger" style="width:100%" id="logoutBtn">${ico('logout')}Sign out</button>
+    </div>
+    <small class="hint" style="line-height:1.6">Data lives in your Supabase cloud and syncs to every device with this login. Keep occasional exports as backup. Photos are private — viewable only after signing in.</small>
+  </div>${tabbar('settings')}`;
+  $('expPhotos').onchange=e=>{$('expHint').textContent=e.target.checked?'⚠ Photos WILL be embedded. Anyone with the exported file can view them.':'Item data only. Photos are NOT included unless you tick the box above.';};
+  $('expAll').onclick=()=>exportData('all',$('expPhotos').checked);
+  $('impBtn').onclick=()=>$('importFile').click();
+  $('csvBtn').onclick=exportCSV;
+  $('selftest').onclick=runSelfTest;
+  $('logoutBtn').onclick=doLogout;
+  bindCommon();
+}
+
+function bindCommon(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{STATE.tab=b.getAttribute('data-tab');if(STATE.tab==='browse'){STATE.browseRoom=null;STATE.browseFurn=null;}render();});
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(b.getAttribute('data-edit')));
+  document.querySelectorAll('[data-tagfilter]').forEach(b=>b.onclick=()=>{const t=b.getAttribute('data-tagfilter');STATE.activeTag=STATE.activeTag===t?null:t;renderItems();});
+}
+
+/* ====== FORM ====== */
+let draft=null, draftBlob=null;
+function openForm(id){
+  const it=id?STATE.items.find(i=>i.id===id):null;
+  draft={id:it?it.id:null,name:it?it.name:'',qty:it?it.qty:'',room:it?it.room:'',furniture:it?it.furniture:'',drawer:it?it.drawer:'',expiry:it?it.expiry:'',notes:it?it.notes:'',tags:it?[...(it.tags||[])]:[],photo_path:it?it.photo_path:'',tagInput:''};
+  draftBlob=null;
+  renderForm();
+}
+function closeForm(){MODAL.innerHTML='';draft=null;draftBlob=null;}
+async function renderForm(){
+  const d=draft, existing=allTags();
+  const sugg=existing.filter(t=>!d.tags.includes(t)&&(!d.tagInput||t.includes(d.tagInput.toLowerCase()))).slice(0,6);
+  const roomList=rooms(), furnList=d.room?furnIn(d.room):[];
+  let photoPreview='';
+  if(draftBlob)photoPreview=`<img src="${URL.createObjectURL(draftBlob)}" style="max-height:200px;max-width:100%;border-radius:8px;object-fit:contain">`;
+  else if(d.photo_path){const u=await signedUrl(d.photo_path);photoPreview=u?`<img src="${u}" style="max-height:200px;max-width:100%;border-radius:8px;object-fit:contain">`:'';}
+  MODAL.innerHTML=`<div class="modal-bg" id="mbg"><div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <button class="btn btn-ghost" id="fCancel">${ico('back')}Cancel</button>
+      <span class="mono" style="font-size:13px;font-weight:700">${d.id?'EDIT':'NEW ITEM'}</span>
+      <button class="btn btn-primary" id="fSave">${ico('check')}Save</button>
+    </div>
+    <div class="field"><span class="label">Photo (optional)</span>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
+      <button id="photoBtn" style="width:100%;min-height:${photoPreview?'auto':'80px'};background:var(--panel);border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--dim);padding:${photoPreview?'10px':'0'};overflow:hidden">
+        ${photoPreview||`${ico('camera','style="width:26px;height:26px"')}<span style="font-size:13.5px">Tap to take / choose photo</span>`}
+      </button>
+      ${(photoPreview)?`<button id="photoRemove" style="margin-top:8px;color:var(--danger);font-size:13px">Remove photo</button>`:''}
+    </div>
+    <div class="field"><span class="label">Item name *</span><input id="f_name" value="${esc(d.name)}" placeholder="e.g. AA Batteries"></div>
+    <div class="row field">
+      <div><span class="label">Quantity</span><input id="f_qty" type="number" inputmode="numeric" value="${esc(d.qty)}" placeholder="—"></div>
+      <div><span class="label">Expiry</span><input id="f_exp" type="date" value="${esc(d.expiry)}"></div>
+    </div>
+    <div class="field"><span class="label">Room</span><input id="f_room" value="${esc(d.room)}" placeholder="e.g. Kitchen" list="roomList"><datalist id="roomList">${roomList.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div>
+    <div class="row field">
+      <div><span class="label">Furniture</span><input id="f_furn" value="${esc(d.furniture)}" placeholder="e.g. Cabinet" list="furnList"><datalist id="furnList">${furnList.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div>
+      <div><span class="label">Drawer / shelf</span><input id="f_draw" value="${esc(d.drawer)}" placeholder="e.g. Top drawer"></div>
+    </div>
+    <div class="field"><span class="label">Tags</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:${d.tags.length?'8px':'0'}">${d.tags.map(t=>`<span class="tagpill">#${esc(t)}<button data-rmtag="${esc(t)}" style="color:var(--accent);display:flex">${ico('x','style="width:13px;height:13px"')}</button></span>`).join('')}</div>
+      <input id="f_tag" value="${esc(d.tagInput)}" placeholder="Type a tag, press Enter">
+      ${sugg.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${sugg.map(t=>`<button class="chip" data-addtag="${esc(t)}">+ #${esc(t)}</button>`).join('')}</div>`:''}
+    </div>
+    <div class="field"><span class="label">Notes</span><textarea id="f_notes" rows="3" placeholder="Serial number, model, anything else…" style="resize:vertical">${esc(d.notes)}</textarea></div>
+    ${d.id?`<button class="btn btn-danger" id="fDelete" style="width:100%;margin-top:6px">${ico('trash')}Delete item</button>`:''}
+  </div></div>`;
+  // bind (capture current input values into draft on change)
+  const sync=()=>{d.name=$('f_name').value;d.qty=$('f_qty').value;d.expiry=$('f_exp').value;d.room=$('f_room').value;d.furniture=$('f_furn').value;d.drawer=$('f_draw').value;d.notes=$('f_notes').value;d.tagInput=$('f_tag').value;};
+  ['f_name','f_qty','f_exp','f_room','f_furn','f_draw','f_notes','f_tag'].forEach(id=>{$(id).oninput=sync;});
+  $('mbg').onclick=e=>{if(e.target===$('mbg'))closeForm();};
+  $('fCancel').onclick=closeForm;
+  $('fSave').onclick=saveForm;
+  if($('fDelete'))$('fDelete').onclick=()=>delItem(d.id);
+  $('photoBtn').onclick=()=>$('photoInput').click();
+  $('photoInput').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;sync();toast('Compressing…');try{draftBlob=await compress(f);d.photo_path='__new__';renderForm();}catch{toast('Photo failed');}};
+  if($('photoRemove'))$('photoRemove').onclick=()=>{sync();draftBlob=null;d.photo_path='';renderForm();};
+  $('f_tag').onkeydown=e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();sync();addTagToDraft($('f_tag').value);}};
+  document.querySelectorAll('[data-addtag]').forEach(b=>b.onclick=()=>{sync();addTagToDraft(b.getAttribute('data-addtag'));});
+  document.querySelectorAll('[data-rmtag]').forEach(b=>b.onclick=()=>{sync();d.tags=d.tags.filter(x=>x!==b.getAttribute('data-rmtag'));renderForm();});
+}
+function addTagToDraft(t){const c=String(t).trim().toLowerCase().replace(/^#/,'');if(c&&!draft.tags.includes(c))draft.tags.push(c);draft.tagInput='';renderForm();}
+
+async function saveForm(){
+  const d=draft;
+  if(!d.name.trim()){toast('Name is required');return;}
+  const btn=$('fSave');btn.disabled=true;btn.textContent='Saving…';
+  try{
+    let photo_path=d.photo_path;
+    if(draftBlob){
+      // remove old photo if replacing
+      if(d.id){const old=STATE.items.find(i=>i.id===d.id);if(old&&old.photo_path)await deletePhoto(old.photo_path);}
+      photo_path=await uploadPhoto(draftBlob);
+    }else if(d.photo_path===''){
+      if(d.id){const old=STATE.items.find(i=>i.id===d.id);if(old&&old.photo_path)await deletePhoto(old.photo_path);}
+      photo_path='';
+    }
+    const payload={name:d.name.trim(),qty:d.qty,room:d.room.trim(),furniture:d.furniture.trim(),drawer:d.drawer.trim(),expiry:d.expiry,notes:d.notes.trim(),tags:d.tags,photo_path};
+    let saved;
+    if(d.id)saved=await updateItem(d.id,payload);
+    else saved=await insertItem(payload);
+    const i=STATE.items.findIndex(x=>x.id===saved.id);
+    if(i>=0)STATE.items[i]=saved;else STATE.items.unshift(saved);
+    closeForm();render();toast(d.id?'Updated':'Added');
+  }catch(e){
+    btn.disabled=false;btn.innerHTML=ico('check')+'Save';
+    toast('Save failed: '+(e.message||e));
+  }
+}
+async function delItem(id){
+  if(!confirm('Delete this item permanently?'))return;
+  try{
+    const it=STATE.items.find(i=>i.id===id);
+    await removeItem(id);
+    if(it&&it.photo_path)await deletePhoto(it.photo_path);
+    STATE.items=STATE.items.filter(x=>x.id!==id);
+    closeForm();render();toast('Deleted');
+  }catch(e){toast('Delete failed: '+(e.message||e));}
+}
+
+/* ====== TAG MGMT ====== */
+async function renameTag(old){
+  const nn=prompt(`Rename tag "${old}" to:`,old);if(nn===null)return;
+  const clean=nn.trim().toLowerCase().replace(/^#/,'');if(!clean||clean===old)return;
+  const affected=STATE.items.filter(i=>(i.tags||[]).includes(old));
+  toast('Updating…');
+  try{
+    for(const it of affected){
+      const tags=[...new Set(it.tags.map(t=>t===old?clean:t))];
+      const saved=await updateItem(it.id,{...it,tags});
+      const i=STATE.items.findIndex(x=>x.id===saved.id);STATE.items[i]=saved;
+    }
+    render();toast(`Renamed → #${clean}`);
+  }catch(e){toast('Rename failed: '+(e.message||e));}
+}
+async function deleteTag(t){
+  if(!confirm(`Remove tag "#${t}" from all items?`))return;
+  const affected=STATE.items.filter(i=>(i.tags||[]).includes(t));
+  toast('Updating…');
+  try{
+    for(const it of affected){
+      const tags=it.tags.filter(x=>x!==t);
+      const saved=await updateItem(it.id,{...it,tags});
+      const i=STATE.items.findIndex(x=>x.id===saved.id);STATE.items[i]=saved;
+    }
+    render();toast('Tag removed');
+  }catch(e){toast('Failed: '+(e.message||e));}
+}
+
+/* ====== EXPORT / IMPORT ====== */
+function dl(content,filename,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+function stamp(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function safe(s){return String(s||'all').replace(/[^a-z0-9]+/gi,'-').toLowerCase();}
+
+async function exportData(scope,withPhotos){
+  let items=STATE.items, name='inventory-all';
+  if(scope==='room'&&STATE.browseRoom){items=STATE.items.filter(i=>i.room===STATE.browseRoom);name='inventory-'+safe(STATE.browseRoom);}
+  if(scope==='furn'&&STATE.browseRoom&&STATE.browseFurn){items=STATE.items.filter(i=>i.room===STATE.browseRoom&&i.furniture===STATE.browseFurn);name='inventory-'+safe(STATE.browseRoom)+'-'+safe(STATE.browseFurn);}
+  const out=[];
+  if(withPhotos)toast('Fetching photos for export…',4000);
+  for(const it of items){
+    const e={id:it.id,name:it.name,qty:it.qty,room:it.room,furniture:it.furniture,drawer:it.drawer,expiry:it.expiry,notes:it.notes,tags:it.tags,created:it.created,updated:it.updated};
+    if(withPhotos&&it.photo_path){
+      try{const u=await signedUrl(it.photo_path);const r=await fetch(u);const b=await r.blob();e.photo_data=await blobToDataURL(b);}catch(err){/*skip*/}
+    }
+    out.push(e);
+  }
+  const payload={app:'home-inventory',version:2,exported:new Date().toISOString(),scope,withPhotos:!!withPhotos,count:out.length,items:out};
+  dl(JSON.stringify(payload),`${name}_${stamp()}.json`,'application/json');
+  toast(`Exported ${out.length} items${withPhotos?' with photos':''}`);
+}
+function blobToDataURL(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b);});}
+function dataURLToBlob(d){const[meta,b64]=d.split(',');const mime=(meta.match(/:(.*?);/)||[])[1]||'image/jpeg';const bin=atob(b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:mime});}
+
+function exportCSV(){
+  const cols=['name','qty','room','furniture','drawer','expiry','tags','notes'];
+  const rows=[cols.join(',')];
+  STATE.items.forEach(i=>{rows.push(cols.map(c=>{let v=c==='tags'?(i.tags||[]).join('; '):i[c];v=v==null?'':String(v);return `"${v.replace(/"/g,'""')}"`;}).join(','));});
+  dl(rows.join('\n'),`inventory_${stamp()}.csv`,'text/csv');
+  toast('CSV exported');
+}
+
+$('importFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  toast('Importing…',6000);
+  try{
+    const data=JSON.parse(await f.text());
+    const incoming=Array.isArray(data)?data:data.items;
+    if(!Array.isArray(incoming))throw new Error('No items array in file');
+    let added=0,updated=0;
+    for(const it of incoming){
+      if(!it||!it.name)continue;
+      let photo_path=it.photo_path||'';
+      if(it.photo_data){try{photo_path=await uploadPhoto(dataURLToBlob(it.photo_data));}catch(err){photo_path='';}}
+      const payload={name:String(it.name),qty:it.qty??'',room:it.room||'',furniture:it.furniture||'',drawer:it.drawer||'',expiry:it.expiry||'',notes:it.notes||'',tags:Array.isArray(it.tags)?it.tags:[],photo_path};
+      const exists=it.id&&STATE.items.find(x=>x.id===it.id);
+      if(exists){const saved=await updateItem(it.id,payload);const i=STATE.items.findIndex(x=>x.id===saved.id);STATE.items[i]=saved;updated++;}
+      else{const saved=await insertItem(payload);STATE.items.unshift(saved);added++;}
+    }
+    render();toast(`Imported: ${added} new, ${updated} updated`);
+  }catch(err){toast('Import failed: '+(err.message||err),5000);}
+  e.target.value='';
+});
+
+/* ====== SELF TEST ====== */
+async function runSelfTest(){
+  const lines=[];
+  const show=()=>{MODAL.innerHTML=`<div class="modal-bg" id="stbg"><div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="mono" style="font-weight:700">SELF-TEST</span><button class="btn btn-ghost" id="stClose">Close</button></div>
+    ${lines.map(l=>`<div class="testline"><span style="color:${l.ok===null?'var(--dim)':l.ok?'var(--ok)':'var(--danger)'}">${l.ok===null?'…':l.ok?'✓':'✗'}</span><span>${esc(l.t)}${l.d?`<br><span style="color:var(--dim)">${esc(l.d)}</span>`:''}</span></div>`).join('')}
+  </div></div>`;const c=$('stClose');if(c)c.onclick=()=>{closeForm();render();};const bg=$('stbg');if(bg)bg.onclick=e=>{if(e.target===bg){closeForm();render();}};};
+  const step=async(t,fn)=>{const line={t,ok:null,d:''};lines.push(line);show();try{line.d=await fn()||'';line.ok=true;}catch(e){line.ok=false;line.d=e.message||String(e);}show();};
+
+  let testId=null,testPhoto=null;
+  await step('Auth session active',async()=>{const{data}=await sb.auth.getSession();if(!data.session)throw new Error('No session');return data.session.user.email;});
+  await step('Read items table',async()=>{const{error,count}=await sb.from('items').select('*',{count:'exact',head:true});if(error)throw error;return (count??0)+' items visible';});
+  await step('Insert test item',async()=>{const r=await insertItem({name:'__selftest__',qty:'1',tags:['__test__']});testId=r.id;return 'id '+r.id.slice(0,8);});
+  await step('Update test item',async()=>{await updateItem(testId,{name:'__selftest__',qty:'2',tags:['__test__']});return 'qty→2';});
+  await step('Upload test photo',async()=>{const c=document.createElement('canvas');c.width=c.height=10;const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));testPhoto=await uploadPhoto(b);return testPhoto;});
+  await step('Create signed URL (private bucket)',async()=>{const u=await signedUrl(testPhoto);if(!u)throw new Error('No signed URL');return 'ok';});
+  await step('Delete test photo',async()=>{await deletePhoto(testPhoto);return 'removed';});
+  await step('Delete test item',async()=>{await removeItem(testId);return 'cleaned up';});
+  lines.push({t:'All checks finished. If every line is green, the app is fully working.',ok:true,d:''});show();
+}
+
+/* ====== BOOT ====== */
+async function boot(){
+  APP.innerHTML=`<div class="center"><div class="spinner"></div><p style="color:var(--dim);margin-top:16px;font-size:14px">Loading inventory…</p></div>`;
+  try{STATE.items=await fetchAll();}
+  catch(e){APP.innerHTML=`<div class="center"><p style="color:var(--danger);text-align:center">Couldn't load data:<br>${esc(e.message||e)}</p><button class="btn btn-ghost" style="margin-top:16px" onclick="location.reload()">Retry</button></div>`;return;}
+  STATE.tab='items';render();
+}
+
+(async function init(){
+  const{data}=await sb.auth.getSession();
+  if(data.session){STATE.user=data.session.user;await boot();}
+  else renderLogin();
+})();
+</script>
+</body>
+</html>
